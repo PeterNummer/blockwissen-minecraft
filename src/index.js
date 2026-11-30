@@ -361,6 +361,10 @@ export class AuthStore extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS event_participants (event_id TEXT NOT NULL, user_id TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY(event_id,user_id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS notification_settings (user_id TEXT PRIMARY KEY, mentions INTEGER NOT NULL DEFAULT 1, dms INTEGER NOT NULL DEFAULT 1, friends INTEGER NOT NULL DEFAULT 1, events INTEGER NOT NULL DEFAULT 1)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS trophy_showcase (user_id TEXT NOT NULL, achievement_id TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(user_id,achievement_id))");
+    // Entferne das frühere Owner-Sammlerstück dauerhaft aus allen Nicht-Owner-Konten.
+    this.sql.exec("DELETE FROM user_items WHERE item_id='collectible_mythic' AND user_id IN (SELECT id FROM users WHERE role!='owner')");
+    this.sql.exec("DELETE FROM user_cosmetics WHERE item_id='collectible_mythic' AND user_id IN (SELECT id FROM users WHERE role!='owner')");
+
 
 
 
