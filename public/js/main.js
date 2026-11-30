@@ -300,7 +300,7 @@ function renderChatMessage(message) {
   const badgeCosmetic = shopState.items.find(item => item.id === message.equippedBadge && item.type === 'badge') || null;
   const statusCosmetic = cosmeticItem('status_icon');
   const titleCosmetic = cosmeticItem('profile_title');
-  const collectibleCosmetic = cosmeticItem('collectible');
+  const collectibleCosmetic = cosmetics.collectible === 'collectible_mythic' && message.role !== 'owner' ? null : cosmeticItem('collectible');
   if (nameCosmetic) name.classList.add('cosmetic-name', 'cosmetic-name-' + nameCosmetic.id);
   meta.append(name);
   if (badgeCosmetic) {
