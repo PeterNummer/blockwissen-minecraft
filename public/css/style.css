@@ -1039,3 +1039,26 @@ html[data-tyqora-theme] #chatOverlay .chat-primary{background:var(--tyqora-accen
   #chatOverlay .dm-sidebar-section{margin-top:12px}
   #chatOverlay .dm-sidebar-list{max-height:24vh}
 }
+
+
+/* TYQORA Shop – klarere Bereiche, Suche und Besitz zuerst */
+.shop-sections{display:grid;gap:26px}
+.shop-group{display:grid;gap:11px}
+.shop-group-title{margin:0;padding-bottom:9px;border-bottom:1px solid #ffffff20;color:#e9f2ff;font-size:1.05rem}
+.shop-group:first-child .shop-group-title{color:#b9f5a1}
+.shop-group .shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.shop-item{min-width:0;gap:8px;padding:15px}
+.shop-item.is-owned{border-color:#52794a;background:linear-gradient(145deg,#263a2b,#202a2a)}
+.shop-item p{min-height:0;flex:1}
+.shop-price-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:25px}
+.shop-old-price{color:#9ba6b5;font-size:.82rem}
+.shop-sale-badge{padding:3px 7px;border-radius:999px;background:#57311f;color:#ffd2a4;font-size:.72rem;font-weight:850}
+.shop-owned-label{color:#a8e994;font-size:.88rem}
+.shop-search{display:block;width:min(100%,520px);margin:0 0 14px;padding:11px 13px;border:1px solid #46566b;border-radius:10px;background:#111b28;color:#f1f5fb;font:inherit}
+.shop-search:focus{outline:2px solid #8bdc72;outline-offset:1px}
+.shop-discount-banner{margin:8px 0 14px;padding:12px 14px;border:1px solid #9a6b35;border-radius:11px;background:linear-gradient(100deg,#49331d,#30251d);color:#ffdc9c;font-weight:800}
+.shop-discount-banner[hidden]{display:none}
+.shop-empty{padding:20px;border:1px dashed #46566b;border-radius:12px;color:#aeb6c4;text-align:center}
+.exp-form select{width:100%;padding:10px;border:1px solid #46566b;border-radius:8px;background:#0b1521;color:#fff;font:inherit}
+.event-discount{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #8b7135;border-radius:8px;background:#3a301b;color:#ffdc83;font-size:.82rem;font-weight:800}
+@media(max-width:600px){.shop-group .shop-grid{grid-template-columns:1fr}.shop-item{padding:13px}.shop-search{font-size:.9rem}}
