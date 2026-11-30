@@ -38,7 +38,7 @@ const SHOP_ITEMS = [
   { id: "entry_portal", name: "Portal-Auftritt", description: "Ein dezenter Portal-Effekt bei deinen Chatnachrichten.", price: 320, type: "entry_effect", value: "portal", icon: "🌀" },
   { id: "entry_spark", name: "Sternen-Auftritt", description: "Ein kurzer Sternen-Akzent bei deinen Chatnachrichten.", price: 260, type: "entry_effect", value: "spark", icon: "🌠" },
   { id: "collectible_pixel", name: "Pixel-Sammlerstück", description: "Ein seltenes Pixel-Sammler-Badge für dein Profil.", price: 400, type: "collectible", value: "pixel", badge: "🟪", icon: "🟪" },
-  { id: "collectible_mythic", name: "Mythischer Kristall", description: "Ein besonders seltenes Sammlerstück.", price: 650, type: "collectible", value: "mythic", badge: "🔮", icon: "🔮" },
+  { id: "collectible_mythic", name: "Mythischer Kristall", description: "Owner-exklusives Sammlerstück – nur für den Owner verfügbar.", price: 0, type: "collectible", value: "mythic", badge: "🔮", icon: "🔮", ownerOnly: true },
   { id: "music_profile", name: "Profil-Musik", description: "Schaltet die Möglichkeit frei, einen eigenen Musiklink im Profil zu hinterlegen.", price: 500, type: "profile_music", value: "enabled", icon: "🎵" },
   { id: "font_pixel", name: "Pixel-Schrift", description: "Eine pixelige Schrift für deine Chatnachrichten.", price: 180, type: "message_font", value: "pixel", icon: "👾" },
   { id: "font_serif", name: "Klassische Schrift", description: "Eine elegante Serifenschrift für deine Chatnachrichten.", price: 150, type: "message_font", value: "serif", icon: "📜" },
@@ -409,7 +409,7 @@ export class AuthStore extends DurableObject {
       if (!user) return json({ error: "Account nicht gefunden." }, 404);
       const owned = this.sql.exec("SELECT item_id AS id FROM user_items WHERE user_id=?", data.userId).toArray().map(item => item.id);
       if (user.role === "owner") {
-        owned.push("sunset_name");
+        owned.push("sunset_name", "collectible_mythic");
         if (user.equippedItem === "owner_red_name") {
           this.sql.exec("UPDATE users SET equipped_item='sunset_name' WHERE id=?", data.userId);
           user.equippedItem = "sunset_name";
@@ -423,7 +423,11 @@ export class AuthStore extends DurableObject {
       if (!item) return json({ error: "Dieses Shop-Produkt gibt es nicht." }, 404);
       const user = one("SELECT coins,role FROM users WHERE id=?", data.userId);
       if (!user) return json({ error: "Account nicht gefunden." }, 404);
-      if (item.ownerOnly) return json({ error: "Dieses Cosmetic ist exklusiv für den Owner." }, 403);
+      if (item.ownerOnly) {
+        if (user.role !== "owner") return json({ error: "Dieses Cosmetic ist exklusiv für den Owner." }, 403);
+        this.sql.exec("INSERT OR IGNORE INTO user_items (user_id,item_id,purchased_at) VALUES (?,?,?)", data.userId, item.id, Date.now());
+        return json({ ok: true, coins: user.coins, purchased: item.id });
+      }
       if (one("SELECT item_id FROM user_items WHERE user_id=? AND item_id=?", data.userId, item.id)) return json({ error: "Diesen Artikel besitzt du bereits." }, 409);
       if (user.coins < item.price) return json({ error: "Du hast nicht genug TYQORA Coins." }, 400);
       this.sql.exec("UPDATE users SET coins=coins-? WHERE id=? AND coins>=?", item.price, data.userId, item.price);
