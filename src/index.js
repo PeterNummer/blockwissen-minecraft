@@ -102,19 +102,38 @@ export default {
     }
     if (url.pathname === "/api/avatar-proxy" && request.method === "GET") {
       const source = url.searchParams.get("url") || "";
+      const allowedImageHosts = new Set([
+        "ugc.production.linktr.ee",
+        "i.imgur.com",
+        "images.unsplash.com",
+        "images.pexels.com",
+        "cdn.pixabay.com",
+        "static.planetminecraft.com",
+        "static.wikia.nocookie.net",
+        "i.pinimg.com",
+        "cdn.discordapp.com",
+        "media.discordapp.net"
+      ]);
       let imageUrl;
       try { imageUrl = new URL(source); } catch { return new Response("Ungültige Bildadresse.", { status: 400 }); }
-      if (imageUrl.protocol !== "https:" || imageUrl.hostname !== "ugc.production.linktr.ee" || imageUrl.username || imageUrl.password) {
-        return new Response("Bildquelle nicht erlaubt.", { status: 403 });
-      }
+      const allowed = value => value.protocol === "https:" && allowedImageHosts.has(value.hostname.toLowerCase()) && !value.username && !value.password;
+      if (!allowed(imageUrl)) return new Response("Bildquelle nicht erlaubt. Verwende einen direkten Bildlink von einem unterstützten Bildanbieter.", { status: 403 });
       try {
-        const imageResponse = await fetch(imageUrl.href, {
-          headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
-          redirect: "follow"
-        });
+        let imageResponse = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          imageResponse = await fetch(imageUrl.href, {
+            headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8" },
+            redirect: "manual"
+          });
+          if (![301, 302, 303, 307, 308].includes(imageResponse.status)) break;
+          const location = imageResponse.headers.get("Location");
+          if (!location || attempt === 3) return new Response("Bildadresse leitet zu oft weiter.", { status: 502 });
+          imageUrl = new URL(location, imageUrl);
+          if (!allowed(imageUrl)) return new Response("Weiterleitung zu einem nicht unterstützten Bildanbieter blockiert.", { status: 403 });
+        }
         const contentType = imageResponse.headers.get("Content-Type") || "";
         const length = Number(imageResponse.headers.get("Content-Length") || 0);
-        if (!imageResponse.ok || !contentType.toLowerCase().startsWith("image/")) return new Response("Bildquelle liefert keine Bilddatei.", { status: 502 });
+        if (!imageResponse.ok || !contentType.toLowerCase().startsWith("image/")) return new Response("Bildquelle liefert keine Bilddatei. Bitte einen direkten Bildlink verwenden.", { status: 502 });
         if (length > 5 * 1024 * 1024) return new Response("Bild ist zu groß (maximal 5 MB).", { status: 413 });
         const bytes = await imageResponse.arrayBuffer();
         if (bytes.byteLength > 5 * 1024 * 1024) return new Response("Bild ist zu groß (maximal 5 MB).", { status: 413 });
