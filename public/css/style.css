@@ -1062,3 +1062,10 @@ html[data-tyqora-theme] #chatOverlay .chat-primary{background:var(--tyqora-accen
 .exp-form select{width:100%;padding:10px;border:1px solid #46566b;border-radius:8px;background:#0b1521;color:#fff;font:inherit}
 .event-discount{display:inline-flex;align-items:center;padding:6px 9px;border:1px solid #8b7135;border-radius:8px;background:#3a301b;color:#ffdc83;font-size:.82rem;font-weight:800}
 @media(max-width:600px){.shop-group .shop-grid{grid-template-columns:1fr}.shop-item{padding:13px}.shop-search{font-size:.9rem}}
+
+/* Shop: aktuell angelegte Cosmetics und Rabatt klar hervorheben */
+.shop-group:first-child .shop-group-title{color:#c4f7a9}
+.shop-item.is-equipped{border-color:#82c96b;background:linear-gradient(145deg,#2c432d,#202a2a);box-shadow:0 0 0 1px #82c96b22}
+.shop-item-sale-tag,.shop-item-equipped-tag{display:inline-flex;align-self:flex-start;align-items:center;width:max-content;max-width:100%;padding:5px 9px;border-radius:8px;font-size:.72rem;font-weight:900;letter-spacing:.035em}
+.shop-item-sale-tag{border:1px solid #d08b43;background:#593719;color:#ffe0ad}
+.shop-item-equipped-tag{border:1px solid #6fa85b;background:#263f29;color:#c9f5b5}
