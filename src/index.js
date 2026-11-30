@@ -271,7 +271,7 @@ export default {
       if (action === "custom-roles" && request.method === "POST") { if (auth.user.role !== "owner") return json({error:"Nur der Owner darf eigene Rollen verwalten."},403); return storeCall(env, "/community/custom-roles-save", payload); }
       if (action === "custom-roles" && request.method === "DELETE") { if (auth.user.role !== "owner") return json({error:"Nur der Owner darf eigene Rollen verwalten."},403); return storeCall(env, "/community/custom-roles-delete", {...payload,id:url.searchParams.get("id")||""}); }
       if (action === "events" && request.method === "GET") return storeCall(env, "/community/events", payload);
-      if (action === "events" && request.method === "POST") { if (!["owner","admin","moderator"].includes(auth.user.role)) return json({error:"Nur Teammitglieder dürfen Events erstellen."},403); return storeCall(env, "/community/events-create", payload); }
+      if (action === "events" && request.method === "POST") { if (auth.user.role !== "owner") return json({error:"Nur der Owner darf Events erstellen."},403); return storeCall(env, "/community/events-create", payload); }
       if (action === "event-join" && request.method === "POST") return storeCall(env, "/community/event-join", payload);
       if (action === "notification-settings" && request.method === "GET") return storeCall(env, "/community/notification-settings", payload);
       if (action === "notification-settings" && request.method === "POST") return storeCall(env, "/community/notification-settings-save", payload);
