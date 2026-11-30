@@ -158,6 +158,7 @@ const adminPanel = document.getElementById('adminPanel');
 const shopPanel = document.getElementById('shopPanel');
 let shopState = { coins: 100, owned: [], equippedItem: '', equippedBadge: '', equippedCosmetics: {}, items: [] };
 let activeShopFilter = 'all';
+let shopSearchTerm = '';
 let chatHistoryCache = [];
 const chatLoginForm = document.getElementById('chatLoginForm');
 const chatLoginFeedback = document.getElementById('chatLoginFeedback');
@@ -593,6 +594,8 @@ async function loadShop() {
   chatHistoryCache.forEach(message=>{if(message.userId===chatUser.id){message.equippedCosmetics=shopState.equippedCosmetics;message.equippedItem=data.equippedItem||'';message.equippedBadge=data.equippedBadge||'';}});
   showAccount();
   document.getElementById('shopBalance').textContent = '🪙 ' + data.coins + ' Coins';
+  const discountBanner=document.getElementById('shopDiscountBanner');
+  if(discountBanner){const discount=data.discount;discountBanner.hidden=!(discount&&Number(discount.percent)>0);discountBanner.textContent=discountBanner.hidden?'':'🏷️ '+discount.percent+' % Event-Rabatt aktiv – '+discount.title+' · gültig bis '+new Date(discount.endsAt).toLocaleString('de-DE');}
   const container = document.getElementById('shopItems');
   const filters = document.getElementById('shopFilters');
   container.replaceChildren();
@@ -617,41 +620,59 @@ async function loadShop() {
       stickerTray.append(button);
     });
   }
-  data.items.forEach(item => {
-    if (item.ownerOnly && chatUser?.role !== 'owner') return;
-    if (activeShopFilter !== 'all' && item.type !== activeShopFilter) return;
-    const card = document.createElement('article'); card.className = 'shop-item';
-    const icon = document.createElement('div'); icon.className = 'shop-item-icon'; icon.textContent = item.icon;
-    const title = document.createElement('h3'); title.textContent = item.name;
-    if (item.type === 'name') title.classList.add('cosmetic-name', 'cosmetic-name-' + item.id, 'shop-cosmetic-preview');
-    const description = document.createElement('p'); description.textContent = item.description;
-    const category = document.createElement('small'); category.className='shop-item-category'; category.textContent=labels[item.type] || item.type;
-    const price = document.createElement('strong'); price.className = 'shop-price'; price.textContent = '🪙 ' + item.price;
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'chat-primary shop-action';
-    const owned = data.owned.includes(item.id);
-    const equipped = item.type === 'badge' ? data.equippedBadge === item.id : item.type === 'name' ? data.equippedItem === item.id : shopState.equippedCosmetics[item.type] === item.id;
-    button.textContent = !owned ? 'Kaufen' : (equipped ? 'Ablegen' : 'Anlegen');
-    button.classList.toggle('shop-action-unequip', owned && equipped);
-    button.classList.toggle('shop-action-equip', owned && !equipped);
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try {
-        if (!owned) {
-          await api('/api/shop/buy', { itemId: item.id });
-          document.getElementById('shopFeedback').textContent = item.name + ' gekauft!';
-        } else {
-          await api('/api/shop/equip', { itemId: equipped ? '' : item.id, itemType: item.type });
-          document.getElementById('shopFeedback').textContent = equipped ? 'Cosmetic abgelegt.' : 'Cosmetic angelegt!';
-        }
-        await loadShop();
-      } catch (error) {
-        document.getElementById('shopFeedback').textContent = error.message;
-        button.disabled = false;
+  const search=shopSearchTerm.trim().toLocaleLowerCase('de');
+  const visibleItems=data.items.filter(item=>
+    (!item.ownerOnly||chatUser?.role==='owner') &&
+    (activeShopFilter==='all'||item.type===activeShopFilter) &&
+    (!search||[item.name,item.description,labels[item.type]||item.type].some(value=>String(value).toLocaleLowerCase('de').includes(search)))
+  ).sort((a,b)=>Number(data.owned.includes(b.id))-Number(data.owned.includes(a.id)));
+  const discountPercent=Number(data.discount?.percent||0);
+  const renderGroup=(items,title,isOwned)=>{
+    if(!items.length)return;
+    const group=document.createElement('section');group.className='shop-group';
+    const heading=document.createElement('h3');heading.className='shop-group-title';heading.textContent=title+' · '+items.length;
+    const grid=document.createElement('div');grid.className='shop-grid';
+    items.forEach(item=>{
+      const card=document.createElement('article');card.className='shop-item'+(isOwned?' is-owned':'');
+      const icon=document.createElement('div');icon.className='shop-item-icon';icon.textContent=item.icon;
+      const title=document.createElement('h3');title.textContent=item.name;
+      if(item.type==='name')title.classList.add('cosmetic-name','cosmetic-name-'+item.id,'shop-cosmetic-preview');
+      const description=document.createElement('p');description.textContent=item.description;
+      const category=document.createElement('small');category.className='shop-item-category';category.textContent=labels[item.type]||item.type;
+      const owned=data.owned.includes(item.id);
+      const equipped=item.type==='badge'?data.equippedBadge===item.id:item.type==='name'?data.equippedItem===item.id:shopState.equippedCosmetics[item.type]===item.id;
+      const priceWrap=document.createElement('div');priceWrap.className='shop-price-wrap';
+      const price=document.createElement('strong');price.className='shop-price';
+      if(owned){price.textContent='✓ Bereits im Besitz';price.classList.add('shop-owned-label');}
+      else{
+        const effectivePrice=discountPercent>0&&!item.ownerOnly?Math.max(0,Math.round(item.price*(100-discountPercent)/100)):item.price;
+        if(effectivePrice<item.price){
+          const original=document.createElement('s');original.className='shop-old-price';original.textContent='🪙 '+item.price;
+          const sale=document.createElement('span');sale.className='shop-sale-badge';sale.textContent='-'+discountPercent+' %';
+          price.textContent='🪙 '+effectivePrice;priceWrap.append(original,sale);
+        }else price.textContent='🪙 '+effectivePrice;
       }
+      priceWrap.append(price);
+      const action=document.createElement('button');action.type='button';action.className='chat-primary shop-action';
+      action.textContent=!owned?'Kaufen':(equipped?'Ablegen':'Anlegen');
+      action.classList.toggle('shop-action-unequip',owned&&equipped);
+      action.classList.toggle('shop-action-equip',owned&&!equipped);
+      action.addEventListener('click',async()=>{
+        action.disabled=true;
+        try{
+          if(!owned){await api('/api/shop/buy',{itemId:item.id});document.getElementById('shopFeedback').textContent=item.name+' gekauft!';}
+          else{await api('/api/shop/equip',{itemId:equipped?'':item.id,itemType:item.type});document.getElementById('shopFeedback').textContent=equipped?'Cosmetic abgelegt.':'Cosmetic angelegt!';}
+          await loadShop();
+        }catch(error){document.getElementById('shopFeedback').textContent=error.message;action.disabled=false;}
+      });
+      card.append(icon,title,description,category,priceWrap,action);grid.append(card);
     });
-    card.append(icon, title, description, category, price, button);
-    container.append(card);
-  });
+    group.append(heading,grid);container.append(group);
+  };
+  container.replaceChildren();
+  renderGroup(visibleItems.filter(item=>data.owned.includes(item.id)),'Deine Cosmetics',true);
+  renderGroup(visibleItems.filter(item=>!data.owned.includes(item.id)),'Weitere Cosmetics',false);
+  if(!visibleItems.length){const empty=document.createElement('p');empty.className='shop-empty';empty.textContent='Keine passenden Cosmetics gefunden.';container.append(empty);}
   if (chatHistoryCache.length && !chatRoom.hidden) {
     chatMessages.replaceChildren();
     chatHistoryCache.forEach(renderChatMessage);
@@ -664,6 +685,7 @@ document.getElementById('openShop').addEventListener('click', async () => {
 });
 document.getElementById('shopBack').addEventListener('click', () => { shopPanel.hidden = true; chatRoom.hidden = false; });
 document.getElementById('shopRefresh').addEventListener('click', () => loadShop().catch(error => { document.getElementById('shopFeedback').textContent = error.message; }));
+document.getElementById('shopSearch')?.addEventListener('input',event=>{shopSearchTerm=event.target.value;loadShop().catch(error=>{document.getElementById('shopFeedback').textContent=error.message;});});
 document.getElementById('chatStickerToggle')?.addEventListener('click',()=>{const tray=document.getElementById('chatStickerTray');if(tray)tray.hidden=!tray.hidden;});
 
 async function loadAdminUsers() {
