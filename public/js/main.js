@@ -598,6 +598,11 @@ async function loadShop() {
   if(discountBanner){const discount=data.discount;discountBanner.hidden=!(discount&&Number(discount.percent)>0);discountBanner.textContent=discountBanner.hidden?'':'🏷️ '+discount.percent+' % Event-Rabatt aktiv – '+discount.title+' · gültig bis '+new Date(discount.endsAt).toLocaleString('de-DE');}
   const container = document.getElementById('shopItems');
   const filters = document.getElementById('shopFilters');
+  const overview = document.getElementById('shopOverview');
+  if(overview){
+    const visibleOwned=data.owned.filter(id=>data.items.some(item=>item.id===id&&!item.ownerOnly||item.id===id&&chatUser?.role==='owner')).length;
+    overview.textContent=data.items.filter(item=>!item.ownerOnly||chatUser?.role==='owner').length+' Cosmetics · '+visibleOwned+' im Besitz · Angelegte Cosmetics stehen zuerst';
+  }
   container.replaceChildren();
   const labels = { name:'Namensfarben', badge:'Badges', profile_frame:'Profilrahmen', profile_background:'Profil-Hintergründe', chat_effect:'Chat-Effekte', chat_theme:'Chat-Designs', sticker_pack:'Sticker-Pakete', status_icon:'Statussymbole', profile_title:'Profil-Titel', entry_effect:'Eintrittseffekte', collectible:'Sammlerstücke', profile_music:'Profil-Musik', message_font:'Schriftarten' };
   const types = [...new Set(data.items.filter(item => !item.ownerOnly || chatUser?.role === 'owner').map(item => item.type))];
