@@ -112,7 +112,9 @@ export default {
         "static.wikia.nocookie.net",
         "i.pinimg.com",
         "cdn.discordapp.com",
-        "media.discordapp.net"
+        "media.discordapp.net",
+        "www.minecraft.net",
+        "minecraft.net"
       ]);
       let imageUrl;
       try { imageUrl = new URL(source); } catch { return new Response("Ungültige Bildadresse.", { status: 400 }); }
