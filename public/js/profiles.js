@@ -31,7 +31,7 @@
       if(p.title) title.append(el('span','profile-profile-title',p.title));
       else if(profileTitleMap[equipped.profile_title]) title.append(el('span','profile-profile-title',profileTitleMap[equipped.profile_title]));
       const collectibleMap={collectible_pixel:'🟪',collectible_mythic:'🔮'};
-      if(collectibleMap[equipped.collectible]) title.append(el('span','cosmetic-status-icon',collectibleMap[equipped.collectible]));
+      if(collectibleMap[equipped.collectible] && (equipped.collectible !== 'collectible_mythic' || p.role === 'owner')) title.append(el('span','cosmetic-status-icon',collectibleMap[equipped.collectible]));
       head.append(avatar,title);view.append(head,el('div','profile-bio',p.bio||'Noch keine Profilbeschreibung.'));
       const level=Number(p.level||1),xp=Number(p.xp||0),progress=xp%100;
       const isLegend=p.role==='owner'||level>=10;const rank=isLegend?'Legende':level>=5?'Stammgast':level>=2?'Aktiv':'Neuling';
