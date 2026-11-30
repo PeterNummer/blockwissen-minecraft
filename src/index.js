@@ -357,6 +357,7 @@ export class AuthStore extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS custom_roles (id TEXT PRIMARY KEY, name TEXT NOT NULL, color TEXT NOT NULL, created_at INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS user_custom_roles (user_id TEXT PRIMARY KEY, role_id TEXT NOT NULL, assigned_at INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS community_events (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)");
+    try { this.sql.exec("ALTER TABLE community_events ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0"); } catch {}
     this.sql.exec("CREATE TABLE IF NOT EXISTS event_participants (event_id TEXT NOT NULL, user_id TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY(event_id,user_id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS notification_settings (user_id TEXT PRIMARY KEY, mentions INTEGER NOT NULL DEFAULT 1, dms INTEGER NOT NULL DEFAULT 1, friends INTEGER NOT NULL DEFAULT 1, events INTEGER NOT NULL DEFAULT 1)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS trophy_showcase (user_id TEXT NOT NULL, achievement_id TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(user_id,achievement_id))");
@@ -416,7 +417,8 @@ export class AuthStore extends DurableObject {
         }
       }
       const equippedCosmetics = Object.fromEntries(this.sql.exec("SELECT slot,item_id AS itemId FROM user_cosmetics WHERE user_id=?", data.userId).toArray().map(row => [row.slot,row.itemId]));
-      return json({ coins: user.coins, equippedItem: user.equippedItem || "", equippedBadge: user.equippedBadge || "", equippedCosmetics, owned, items: SHOP_ITEMS });
+      const discount = one("SELECT id,title,discount_percent AS percent,ends_at AS endsAt FROM community_events WHERE starts_at<=? AND ends_at>? AND discount_percent>0 ORDER BY discount_percent DESC,created_at DESC LIMIT 1", Date.now(), Date.now());
+      return json({ coins: user.coins, equippedItem: user.equippedItem || "", equippedBadge: user.equippedBadge || "", equippedCosmetics, owned, items: SHOP_ITEMS, discount });
     }
     if (path === "/shop-buy") {
       const item = SHOP_ITEMS.find(entry => entry.id === data.itemId);
@@ -429,8 +431,10 @@ export class AuthStore extends DurableObject {
         return json({ ok: true, coins: user.coins, purchased: item.id });
       }
       if (one("SELECT item_id FROM user_items WHERE user_id=? AND item_id=?", data.userId, item.id)) return json({ error: "Diesen Artikel besitzt du bereits." }, 409);
-      if (user.coins < item.price) return json({ error: "Du hast nicht genug TYQORA Coins." }, 400);
-      this.sql.exec("UPDATE users SET coins=coins-? WHERE id=? AND coins>=?", item.price, data.userId, item.price);
+      const activeDiscount = one("SELECT discount_percent AS percent FROM community_events WHERE starts_at<=? AND ends_at>? AND discount_percent>0 ORDER BY discount_percent DESC,created_at DESC LIMIT 1", Date.now(), Date.now());
+      const price = activeDiscount ? Math.max(0, Math.round(item.price * (100 - activeDiscount.percent) / 100)) : item.price;
+      if (user.coins < price) return json({ error: "Du hast nicht genug TYQORA Coins." }, 400);
+      this.sql.exec("UPDATE users SET coins=coins-? WHERE id=? AND coins>=?", price, data.userId, price);
       this.sql.exec("INSERT INTO user_items (user_id,item_id,purchased_at) VALUES (?,?,?)", data.userId, item.id, Date.now());
       const balance = one("SELECT coins FROM users WHERE id=?", data.userId);
       return json({ ok: true, coins: balance.coins, purchased: item.id });
@@ -586,13 +590,13 @@ export class AuthStore extends DurableObject {
       return json({ok:true,role});
     }
     if (path === "/community/events") {
-      const events=this.sql.exec("SELECT e.id,e.title,e.description,e.starts_at AS startsAt,e.ends_at AS endsAt,e.created_by AS createdBy,u.name AS creator,(SELECT COUNT(*) FROM event_participants p WHERE p.event_id=e.id) AS participants FROM community_events e JOIN users u ON u.id=e.created_by WHERE e.ends_at>=? ORDER BY e.starts_at LIMIT 30",Date.now()).toArray().map(e=>({...e,joined:!!one("SELECT user_id FROM event_participants WHERE event_id=? AND user_id=?",e.id,data.userId)}));
+      const events=this.sql.exec("SELECT e.id,e.title,e.description,e.starts_at AS startsAt,e.ends_at AS endsAt,e.discount_percent AS discountPercent,e.created_by AS createdBy,u.name AS creator,(SELECT COUNT(*) FROM event_participants p WHERE p.event_id=e.id) AS participants FROM community_events e JOIN users u ON u.id=e.created_by WHERE e.ends_at>=? ORDER BY e.starts_at LIMIT 30",Date.now()).toArray().map(e=>({...e,joined:!!one("SELECT user_id FROM event_participants WHERE event_id=? AND user_id=?",e.id,data.userId)}));
       return json({events});
     }
     if (path === "/community/events-create") {
-      const title=String(data.title||"").trim().slice(0,70),description=String(data.description||"").trim().slice(0,300),starts=Number(data.startsAt),ends=Number(data.endsAt);
-      if(title.length<3||!Number.isFinite(starts)||!Number.isFinite(ends)||starts<Date.now()-60000||ends<=starts||ends>starts+30*86400000)return json({error:"Bitte gültigen Titel und Event-Zeitraum (maximal 30 Tage) angeben."},400);
-      const id=crypto.randomUUID();this.sql.exec("INSERT INTO community_events (id,title,description,starts_at,ends_at,created_by,created_at) VALUES (?,?,?,?,?,?,?)",id,title,description,starts,ends,data.userId,Date.now());
+      const title=String(data.title||"").trim().slice(0,70),description=String(data.description||"").trim().slice(0,300),starts=Number(data.startsAt),ends=Number(data.endsAt),discountPercent=Number(data.discountPercent||0);
+      if(title.length<3||!Number.isFinite(starts)||!Number.isFinite(ends)||starts<Date.now()-60000||ends<=starts||ends>starts+30*86400000||!Number.isInteger(discountPercent)||discountPercent<0||discountPercent>90)return json({error:"Bitte gültigen Titel, Zeitraum und Rabatt zwischen 0 und 90 Prozent angeben."},400);
+      const id=crypto.randomUUID();this.sql.exec("INSERT INTO community_events (id,title,description,starts_at,ends_at,created_by,created_at,discount_percent) VALUES (?,?,?,?,?,?,?,?)",id,title,description,starts,ends,data.userId,Date.now(),discountPercent);
       const members=this.sql.exec("SELECT id FROM users WHERE banned=0 AND id<>?",data.userId).toArray();for(const member of members)this.sql.exec("INSERT INTO notifications (id,user_id,kind,text,created_at) VALUES (?,?,?,?,?)",crypto.randomUUID(),member.id,"event","Neues Community-Event: "+title,Date.now());
       return json({ok:true,id});
     }
