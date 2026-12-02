@@ -45,7 +45,20 @@ const SHOP_ITEMS = [
   { id: "gradient_spectrum", name: "Spektrum-Name", description: "Ein bunter Farbverlauf für deinen Namen.", price: 300, type: "name", color: "spectrum", icon: "🌈" },
   { id: "gradient_fire", name: "Flammen-Name", description: "Ein warmer Orange-Rot-Verlauf für deinen Namen.", price: 280, type: "name", color: "fire", icon: "🔥" },
   { id: "badge_moon", name: "Mond-Badge", description: "Ein Mond neben deinem Namen.", price: 160, type: "badge", badge: "🌙", icon: "🌙" },
-  { id: "badge_comet", name: "Kometen-Badge", description: "Ein Komet neben deinem Namen.", price: 210, type: "badge", badge: "☄️", icon: "☄️" }
+  { id: "badge_comet", name: "Kometen-Badge", description: "Ein Komet neben deinem Namen.", price: 210, type: "badge", badge: "☄️", icon: "☄️" },
+  { id: "badge_dragon", name: "Drachen-Badge", description: "Ein Drachen-Symbol neben deinem Namen.", price: 260, type: "badge", badge: "🐉", icon: "🐉" },
+  { id: "badge_crown_blue", name: "Saphir-Krone", description: "Eine blaue Krone als besonderes Namens-Badge.", price: 280, type: "badge", badge: "♛", icon: "💠" },
+  { id: "badge_lightning", name: "Blitz-Badge", description: "Ein Blitz neben deinem Namen.", price: 190, type: "badge", badge: "⚡", icon: "⚡" },
+  { id: "badge_mushroom", name: "Pilz-Badge", description: "Ein kleiner Pilz als Badge neben deinem Namen.", price: 140, type: "badge", badge: "🍄", icon: "🍄" },
+  { id: "badge_trophy", name: "Pokal-Badge", description: "Ein Pokal neben deinem Namen.", price: 300, type: "badge", badge: "🏆", icon: "🏆" },
+  { id: "status_leaf", name: "Natur-Status", description: "Ein Blatt-Symbol neben deinem Namen.", price: 130, type: "status_icon", value: "🍃", icon: "🍃" },
+  { id: "status_moon", name: "Mond-Status", description: "Ein Mond-Symbol neben deinem Namen.", price: 150, type: "status_icon", value: "🌙", icon: "🌙" },
+  { id: "status_gem", name: "Edelstein-Status", description: "Ein funkelnder Edelstein neben deinem Namen.", price: 190, type: "status_icon", value: "💎", icon: "💎" },
+  { id: "status_fire", name: "Feuer-Status", description: "Eine Flamme neben deinem Namen.", price: 170, type: "status_icon", value: "🔥", icon: "🔥" },
+  { id: "title_redstone", name: "Titel: Redstone-Profi", description: "Zeigt den Titel Redstone-Profi in deinem Profil und Chat.", price: 260, type: "profile_title", value: "Redstone-Profi", icon: "🔴" },
+  { id: "title_miner", name: "Titel: Meister-Miner", description: "Zeigt den Titel Meister-Miner in deinem Profil und Chat.", price: 240, type: "profile_title", value: "Meister-Miner", icon: "⛏️" },
+  { id: "title_builder", name: "Titel: Baumeister", description: "Zeigt den Titel Baumeister in deinem Profil und Chat.", price: 300, type: "profile_title", value: "Baumeister", icon: "🏗️" },
+  { id: "title_redstone_engineer", name: "Titel: Redstone-Ingenieur", description: "Zeigt den Titel Redstone-Ingenieur in deinem Profil und Chat.", price: 360, type: "profile_title", value: "Redstone-Ingenieur", icon: "⚙️" }
 ];
 
 function json(data, status = 200) {
